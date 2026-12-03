@@ -76,6 +76,10 @@ final class FetchTest extends TestCase
         $this->route(self::PAGE, 302, '', ['location' => 'http://169.254.169.254/latest/meta-data/']);
         self::assertSame('unsafe_url', $this->runPost($this->post())->reason);
         self::assertSame(0, WP::requestCount('http://169.254.169.254/latest/meta-data/'));
+        // A 6to4 literal that wraps the metadata address is refused too.
+        $this->route(self::PAGE, 302, '', ['location' => 'http://[2002:a9fe:a9fe::1]/latest/meta-data/']);
+        self::assertSame('unsafe_url', $this->runPost($this->post())->reason);
+        self::assertSame(0, WP::requestCount('http://[2002:a9fe:a9fe::1]/latest/meta-data/'));
 
         // The final URL is the base for relative URLs.
         $this->settings(['host_mode' => 'allow_list']);

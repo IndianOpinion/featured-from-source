@@ -7,6 +7,21 @@ functions are the public interface.
 
 ## [Unreleased]
 
+### Security
+
+- The address check now uses explicit tables matched on the packed address
+  instead of PHP's private and reserved range flags, so the result no longer
+  depends on the PHP version. Refused IPv4 ranges: 0.0.0.0/8, 10.0.0.0/8,
+  100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24,
+  192.0.2.0/24, 192.88.99.0/24 (6to4 relay, newly refused), 192.168.0.0/16,
+  198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4 and
+  240.0.0.0/4. Refused IPv6 ranges: ::/128, ::1/128, 64:ff9b:1::/48,
+  100::/64, 2001::/23 (including Teredo), 2001:db8::/32, 2002::/16 (6to4,
+  which could wrap the cloud metadata address), 3fff::/20, 5f00::/16,
+  fc00::/7, fe80::/10, fec0::/10 and ff00::/8. IPv4-mapped (::ffff:0:0/96),
+  IPv4-compatible (::/96) and NAT64 (64:ff9b::/96) addresses are checked
+  against the IPv4 table.
+
 ## [0.1.0] - 2026-11-14
 
 ### Added
