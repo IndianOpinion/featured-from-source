@@ -20,17 +20,55 @@ final class AddressGuard
     private static $resolver = null;
 
     /**
-     * IPv4 ranges PHP's reserved and private flags do not cover.
+     * IPv4 ranges that are never public, as [network, prefix length].
      */
-    private const EXTRA_V4 = [
+    private const REFUSED_V4 = [
+        ['0.0.0.0', 8],
+        ['10.0.0.0', 8],
         ['100.64.0.0', 10],
+        ['127.0.0.0', 8],
+        ['169.254.0.0', 16],
+        ['172.16.0.0', 12],
         ['192.0.0.0', 24],
         ['192.0.2.0', 24],
+        ['192.88.99.0', 24],
+        ['192.168.0.0', 16],
         ['198.18.0.0', 15],
         ['198.51.100.0', 24],
         ['203.0.113.0', 24],
         ['224.0.0.0', 4],
-        ['255.255.255.255', 32],
+        ['240.0.0.0', 4],
+    ];
+
+    /**
+     * IPv6 ranges that are never public, as [network, prefix length].
+     * 2002::/16 is 6to4 and 2001::/23 holds Teredo; both can wrap any IPv4
+     * address, so they are refused whole.
+     */
+    private const REFUSED_V6 = [
+        ['::', 128],
+        ['::1', 128],
+        ['64:ff9b:1::', 48],
+        ['100::', 64],
+        ['2001::', 23],
+        ['2001:db8::', 32],
+        ['2002::', 16],
+        ['3fff::', 20],
+        ['5f00::', 16],
+        ['fc00::', 7],
+        ['fe80::', 10],
+        ['fec0::', 10],
+        ['ff00::', 8],
+    ];
+
+    /**
+     * IPv6 ranges whose last four bytes are an IPv4 address, checked
+     * against the IPv4 table: IPv4-mapped, IPv4-compatible and NAT64.
+     */
+    private const EMBEDDED_V4 = [
+        ['::ffff:0:0', 96],
+        ['::', 96],
+        ['64:ff9b::', 96],
     ];
 
     /**
@@ -74,46 +112,62 @@ final class AddressGuard
         return array_values($addresses);
     }
 
+    /**
+     * True only for a valid IP literal outside every refused range. The
+     * ranges are explicit tables matched on the packed bytes, so the answer
+     * does not depend on the PHP version.
+     */
     public static function isPublic(string $ip): bool
     {
         if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
             return false;
         }
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-            $packed = inet_pton($ip);
-            if ($packed === false) {
-                return false;
-            }
-            // IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96) forms.
-            if (str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff") || str_starts_with($packed, str_repeat("\0", 12))) {
-                $v4 = inet_ntop(substr($packed, 12));
-                return is_string($v4) && self::isPublic($v4);
-            }
-            // NAT64 (64:ff9b::/96) carries an IPv4 address too.
-            if (str_starts_with($packed, "\x00\x64\xff\x9b" . str_repeat("\0", 8))) {
-                $v4 = inet_ntop(substr($packed, 12));
-                return is_string($v4) && self::isPublic($v4);
-            }
-            $first = ord($packed[0]);
-            if ($first === 0xff || ($first & 0xfe) === 0xfc || ($first === 0xfe && (ord($packed[1]) & 0xc0) === 0x80)) {
-                return false; // Multicast, unique local, link-local.
-            }
-            return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-        }
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+        $packed = inet_pton($ip);
+        if (!is_string($packed)) {
             return false;
         }
-        $long = ip2long($ip);
-        if ($long === false) {
+        if (strlen($packed) === 4) {
+            return !self::inAny($packed, self::REFUSED_V4);
+        }
+        if (strlen($packed) !== 16) {
             return false;
         }
-        foreach (self::EXTRA_V4 as [$base, $bits]) {
-            $mask = (~0 << (32 - $bits)) & 0xffffffff;
-            if (($long & $mask) === ((int) ip2long($base) & $mask)) {
-                return false;
-            }
+        if (self::inAny($packed, self::REFUSED_V6)) {
+            return false;
+        }
+        if (self::inAny($packed, self::EMBEDDED_V4)) {
+            return !self::inAny(substr($packed, 12), self::REFUSED_V4);
         }
         return true;
+    }
+
+    /**
+     * Whether the packed address falls in any [network, prefix length] range
+     * of its own family.
+     *
+     * @param list<array{string, int}> $ranges
+     */
+    private static function inAny(string $packed, array $ranges): bool
+    {
+        foreach ($ranges as [$network, $bits]) {
+            $base = inet_pton($network);
+            if (!is_string($base) || strlen($base) !== strlen($packed)) {
+                continue;
+            }
+            $whole = intdiv($bits, 8);
+            if (substr($packed, 0, $whole) !== substr($base, 0, $whole)) {
+                continue;
+            }
+            $rest = $bits % 8;
+            if ($rest === 0) {
+                return true;
+            }
+            $mask = (0xff << (8 - $rest)) & 0xff;
+            if ((ord($packed[$whole]) & $mask) === (ord($base[$whole]) & $mask)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
