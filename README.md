@@ -93,7 +93,7 @@ Everything is on the settings screen and stored in one option, `ffs_settings`. I
 | Image CDN map | empty | lines `cdn.example.net = example.com, example.org` |
 | Allow images from other hosts | off | on, off |
 | Respect `robots.txt` | on | on, off |
-| Request identity string | `featured-from-source/0.1.0 (+<site URL>)` | 1 to 200 printable ASCII characters |
+| Request identity string | `featured-from-source/0.1.1 (+<site URL>)` | 1 to 200 printable ASCII characters |
 | Post types | `post` | public post types |
 | Source URL meta key | `_ffs_source_url` | meta key |
 | Credit meta key | `_ffs_source_credit` | meta key |

@@ -4,7 +4,7 @@ Tags: featured image, og:image, sideload, credit, provenance
 Requires at least: 6.4
 Tested up to: 6.8
 Requires PHP: 8.1
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -51,6 +51,9 @@ No, never.
 Settings, queue, locks, caches, counters, the cron event and the plugin's status meta. It keeps the source URL, credit and licence meta, and every copied image with its credit.
 
 == Changelog ==
+
+= 0.1.1 =
+* Security: the address check uses explicit IPv4 and IPv6 tables and now refuses 6to4, NAT64 local-use, Teredo and other reserved ranges.
 
 = 0.1.0 =
 * First release.

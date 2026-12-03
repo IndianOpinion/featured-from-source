@@ -106,7 +106,7 @@ final class SideloadTest extends TestCase
         self::assertSame(gmdate('Y-m-d\TH:i:s\Z', self::NOW), $meta['_ffs_fetched_at'][0]);
         self::assertSame(64, strlen($meta['_ffs_sha256'][0]));
         self::assertSame('og', $meta['_ffs_kind'][0]);
-        self::assertSame('0.1.0', $meta['_ffs_version'][0]);
+        self::assertSame('0.1.1', $meta['_ffs_version'][0]);
     }
 
     public function testCase74TempFileAlwaysRemoved(): void

@@ -9,7 +9,7 @@ namespace IndianOpinion\FeaturedFromSource;
  */
 final class Plugin
 {
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.1.1';
 
     private static bool $booted = false;
 

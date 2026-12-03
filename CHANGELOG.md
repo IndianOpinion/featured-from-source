@@ -7,6 +7,8 @@ functions are the public interface.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Security
 
 - The address check now uses explicit tables matched on the packed address
@@ -57,5 +59,6 @@ functions are the public interface.
   core `fetch_feed()` that creates drafts only.
 - Uninstall that keeps editorial meta and every copied image with its credit.
 
-[Unreleased]: https://github.com/IndianOpinion/featured-from-source/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/IndianOpinion/featured-from-source/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/IndianOpinion/featured-from-source/releases/tag/v0.1.1
 [0.1.0]: https://github.com/IndianOpinion/featured-from-source/releases/tag/v0.1.0

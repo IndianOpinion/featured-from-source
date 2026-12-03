@@ -4,7 +4,7 @@
  * Plugin Name:       Featured from source
  * Plugin URI:        https://github.com/IndianOpinion/featured-from-source
  * Description:       Picks a credited featured image from each post's source page, with size, shape, host and provenance checks.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Indian Opinion

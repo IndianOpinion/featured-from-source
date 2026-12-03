@@ -28,7 +28,7 @@ final class FetchTest extends TestCase
         self::assertSame(0, $page['args']['redirection']);
         self::assertSame(10, $page['args']['timeout']);
         self::assertSame('GET', $page['args']['method']);
-        self::assertSame('featured-from-source/0.1.0 (+https://mysite.test/)', $page['args']['user-agent']);
+        self::assertSame('featured-from-source/0.1.1 (+https://mysite.test/)', $page['args']['user-agent']);
         self::assertSame('text/html,application/xhtml+xml', $page['args']['headers']['Accept']);
         self::assertSame([], $page['args']['cookies']);
         $image = WP::$requests[1];
