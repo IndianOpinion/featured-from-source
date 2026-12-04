@@ -1,4 +1,5 @@
 * text=auto eol=lf
+*.avif binary
 
 /.github export-ignore
 /tests export-ignore

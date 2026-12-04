@@ -104,6 +104,20 @@ final class DownloadTest extends TestCase
         self::assertSame('unreadable', $this->reasons($this->runPost($this->post()))[self::A]);
     }
 
+    /** Cases 50 and 51 for AVIF, with real files through the whole download path. */
+    public function testRealAvifThroughSizeAndShapeChecks(): void
+    {
+        $this->settings(['accepted_types' => ['jpeg', 'png', 'webp', 'avif']]);
+        $readable = PHP_VERSION_ID >= 80200 || \IndianOpinion\FeaturedFromSource\Tests\Unit\AvifProbeTest::imagickReadsAvif();
+        $fixtures = __DIR__ . '/../fixtures/';
+
+        $this->twoCandidates((string) file_get_contents($fixtures . '1200x675.avif'), 'image/avif');
+        self::assertSame($readable ? 'done' : 'avif_unsupported', $this->reasons($this->runPost($this->post()))[self::A]);
+
+        $this->twoCandidates((string) file_get_contents($fixtures . '1200x152.avif'), 'image/avif');
+        self::assertSame($readable ? 'bad_aspect' : 'avif_unsupported', $this->reasons($this->runPost($this->post()))[self::A]);
+    }
+
     public function testCase52DownloadLimit(): void
     {
         $head = '';
