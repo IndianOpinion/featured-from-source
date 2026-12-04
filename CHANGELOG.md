@@ -7,6 +7,12 @@ functions are the public interface.
 
 ## [Unreleased]
 
+### Fixed
+
+- README: the Composer install now adds the GitHub repository as a `vcs`
+  source with `"no-api": true` before `composer require`, and says the
+  Packagist listing is pending. The bare `composer require` failed (#7).
+
 ## [0.1.1] - 2026-12-03
 
 ### Security

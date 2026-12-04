@@ -34,9 +34,32 @@ Nothing else is needed at runtime: the plugin has its own autoloader.
 
 ### With Composer
 
+The package is not on Packagist yet (the listing is pending), so tell Composer where it lives first, then require it:
+
 ```sh
+composer config repositories.featured-from-source '{"type": "vcs", "url": "https://github.com/IndianOpinion/featured-from-source", "no-api": true}'
 composer require indianopinion/featured-from-source
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "name": "featured-from-source",
+            "type": "vcs",
+            "url": "https://github.com/IndianOpinion/featured-from-source",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "indianopinion/featured-from-source": "^0.1.1"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of the GitHub API. Without it, an anonymous install fails once the API's limit of 60 requests an hour is used up, which happens quickly on shared machines and CI runners; with it, no GitHub token is needed. The plugin has no runtime Composer dependencies (only PHP extensions), so no other entry is needed. When the Packagist listing is live, the plain `composer require indianopinion/featured-from-source` will work and the `repositories` entry can go.
 
 The package type is `wordpress-plugin`, so a Composer setup with `composer/installers` puts it in your plugins folder.
 
