@@ -98,6 +98,8 @@ final class AddressGuard
         }
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
             $addresses = [$host];
+        } elseif (self::endsInNumber($host)) {
+            return null;
         } else {
             $addresses = self::$resolver !== null ? (self::$resolver)($host) : self::resolve($host);
         }
@@ -110,6 +112,20 @@ final class AddressGuard
             }
         }
         return array_values($addresses);
+    }
+
+    /**
+     * Whether the host's last label is a number (digits, or 0x and hex
+     * digits). cURL and browsers read such a host as an IPv4 address in one
+     * of its other spellings (hex, octal, one integer, fewer than four
+     * parts), so a resolver's answer for it is not where the request would
+     * go. Dotted decimal is matched as an IP literal before this; every
+     * other numeric spelling is refused.
+     */
+    private static function endsInNumber(string $host): bool
+    {
+        $labels = explode('.', rtrim($host, '.'));
+        return preg_match('/^(?:[0-9]+|0x[0-9a-f]*)$/i', (string) end($labels)) === 1;
     }
 
     /**

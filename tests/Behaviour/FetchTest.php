@@ -80,6 +80,13 @@ final class FetchTest extends TestCase
         $this->route(self::PAGE, 302, '', ['location' => 'http://[2002:a9fe:a9fe::1]/latest/meta-data/']);
         self::assertSame('unsafe_url', $this->runPost($this->post())->reason);
         self::assertSame(0, WP::requestCount('http://[2002:a9fe:a9fe::1]/latest/meta-data/'));
+        // So is IPv4 in another spelling, even when the resolver answers for
+        // it as a name: cURL reads 0x7f.0.0.1 as 127.0.0.1 and ignores the pin.
+        foreach (['http://0x7f.0.0.1/', 'http://2852039166/latest/meta-data/', 'http://0251.0376.0251.0376/latest/meta-data/'] as $location) {
+            $this->route(self::PAGE, 302, '', ['location' => $location]);
+            self::assertSame('unsafe_url', $this->runPost($this->post())->reason, $location);
+            self::assertSame(0, WP::requestCount($location), $location);
+        }
 
         // The final URL is the base for relative URLs.
         $this->settings(['host_mode' => 'allow_list']);

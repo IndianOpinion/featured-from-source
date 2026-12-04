@@ -7,6 +7,16 @@ functions are the public interface.
 
 ## [Unreleased]
 
+### Security
+
+- The address check refuses a host whose last label is a number, the other
+  spellings of an IPv4 address (hex such as `0x7f.0.0.1`, octal, one
+  integer such as `2130706433`, fewer than four parts such as `127.1`).
+  They were looked up as names, so a resolver that answered for them let
+  them through, and cURL then connected to the address they spell. Core's
+  `wp_safe_remote_request` refuses them in the usual setup, so this is
+  defence in depth.
+
 ## [0.1.1] - 2026-12-03
 
 ### Security
