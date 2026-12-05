@@ -86,8 +86,10 @@ later, or Imagick when present, else AVIF candidates are skipped with a logged
 reason. `WebpHeader` reads the first 30 bytes and is used for every WebP file
 on every PHP version, so results do not depend on the PHP build. JPEG, PNG and
 GIF use `wp_getimagesize()`. AVIF on PHP 8.1 uses `Imagick::pingImage()`
-(header only); without Imagick the candidate is rejected with
-`avif_unsupported` and a debug log line. AVIF is off by default.
+(header only); without Imagick, or with an Imagick built without an AVIF
+coder, the candidate is rejected with `avif_unsupported` and a debug log
+line. AVIF is off by default. The Imagick path is tested with real AVIF
+files in `tests/fixtures/` on every PHP version.
 
 **D3. Queue storage (open question 3).** Ruling: 500 entries in the option,
 oldest dropped with a log line; filterable. The bound is the `ffs_queue_max`

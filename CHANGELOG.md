@@ -7,6 +7,12 @@ functions are the public interface.
 
 ## [Unreleased]
 
+### Fixed
+
+- On PHP 8.1, an AVIF candidate on a server whose Imagick has no AVIF coder
+  is now skipped as `avif_unsupported`, as documented, instead of
+  `unreadable` (#4).
+
 ### Security
 
 - The address check refuses a host whose last label is a number, the other
@@ -16,6 +22,14 @@ functions are the public interface.
   them through, and cURL then connected to the address they spell. Core's
   `wp_safe_remote_request` refuses them in the usual setup, so this is
   defence in depth.
+
+### Tests
+
+- Real AVIF fixtures (1200 by 675 and 1200 by 152) and tests for the
+  Imagick dimension path that PHP 8.1 takes, run directly on every PHP
+  version, plus an end-to-end download test through the size and shape
+  checks. The Imagick tests skip when Imagick or its AVIF coder is missing
+  (#4).
 
 ## [0.1.1] - 2026-12-03
 

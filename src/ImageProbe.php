@@ -121,20 +121,36 @@ final class ImageProbe
             }
             return null;
         }
-        if (class_exists('Imagick')) {
-            try {
-                $image = new \Imagick();
-                // Name the coder: the bytes are untrusted, so ImageMagick
-                // must not pick a decoder from their content.
-                $image->pingImage('avif:' . $file);
-                $width = $image->getImageWidth();
-                $height = $image->getImageHeight();
-                $image->clear();
-                return $width > 0 && $height > 0 ? [$width, $height] : null;
-            } catch (\Throwable) {
-                return null;
-            }
+        return self::avifDimensionsWithImagick($file);
+    }
+
+    /**
+     * AVIF dimensions through Imagick: the PHP 8.1 path. Public so the tests
+     * can run it on any PHP version; not part of the plugin's API.
+     *
+     * Throws when Imagick is missing or was built without an AVIF coder, so
+     * the candidate is skipped as `avif_unsupported` rather than reported
+     * as an unreadable file.
+     *
+     * @internal
+     * @return array{0: int, 1: int}|null
+     */
+    public static function avifDimensionsWithImagick(string $file): ?array
+    {
+        if (!class_exists('Imagick') || \Imagick::queryFormats('AVIF') === []) {
+            throw new UnsupportedImageException('AVIF dimensions need PHP 8.2, or Imagick with AVIF support.');
         }
-        throw new UnsupportedImageException('AVIF dimensions need PHP 8.2 or Imagick.');
+        try {
+            $image = new \Imagick();
+            // Name the coder: the bytes are untrusted, so ImageMagick
+            // must not pick a decoder from their content.
+            $image->pingImage('avif:' . $file);
+            $width = $image->getImageWidth();
+            $height = $image->getImageHeight();
+            $image->clear();
+            return $width > 0 && $height > 0 ? [$width, $height] : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }
