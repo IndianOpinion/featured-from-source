@@ -86,8 +86,10 @@ later, or Imagick when present, else AVIF candidates are skipped with a logged
 reason. `WebpHeader` reads the first 30 bytes and is used for every WebP file
 on every PHP version, so results do not depend on the PHP build. JPEG, PNG and
 GIF use `wp_getimagesize()`. AVIF on PHP 8.1 uses `Imagick::pingImage()`
-(header only); without Imagick the candidate is rejected with
-`avif_unsupported` and a debug log line. AVIF is off by default.
+(header only); without Imagick, or with an Imagick built without an AVIF
+coder, the candidate is rejected with `avif_unsupported` and a debug log
+line. AVIF is off by default. The Imagick path is tested with real AVIF
+files in `tests/fixtures/` on every PHP version.
 
 **D3. Queue storage (open question 3).** Ruling: 500 entries in the option,
 oldest dropped with a log line; filterable. The bound is the `ffs_queue_max`
@@ -233,6 +235,10 @@ address is not public or the name does not resolve, and pins the cURL
 connection to the checked address through a one-request `http_api_curl`
 hook, so a second DNS answer cannot redirect the request (rebinding). On a
 non-cURL transport the pin does not apply and only the check remains.
+A host whose last label is a number (`0x7f.0.0.1`, `2130706433`, `127.1`,
+`0177.0.0.1`) is refused before any lookup: cURL reads it as an IPv4
+address and connects there whatever a resolver answers for the name, and
+the pin does not match. Dotted decimal is checked as an IP literal.
 
 **D24. Header images.** Case 33 skips images inside `<header>`, including an
 article's own header. This is kept as written; an operator who wants the

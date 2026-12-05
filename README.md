@@ -243,7 +243,7 @@ Uninstalling deletes the settings, queue, locks, transients, default-art store, 
 - It never fetches search engines, image search, stock libraries or third-party APIs. The only requests are the source page, its `robots.txt`, and candidate image files.
 - Video platform watch pages are never fetched on purpose: keep such hosts off your allow list (or on your deny list). For a video source, the editor supplies the picture.
 - The registrable-domain table is short and built in (common suffixes such as `co.uk`, `co.in`, `com.au`). Add yours with `ffs_public_suffixes`.
-- AVIF needs PHP 8.2, or `imagick` on PHP 8.1, to read dimensions; otherwise AVIF candidates are skipped with `avif_unsupported`.
+- AVIF needs PHP 8.2, or `imagick` with an AVIF coder on PHP 8.1, to read dimensions; otherwise AVIF candidates are skipped with `avif_unsupported`. `php -r 'var_dump(Imagick::queryFormats("AVIF"));'` shows whether your Imagick has the coder.
 
 ## FAQ
 
