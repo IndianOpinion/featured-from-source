@@ -124,4 +124,53 @@ final class AddressGuardTest extends TestCase
         self::assertNull(AddressGuard::publicAddresses('169.254.169.254'));
         self::assertSame(['8.8.8.8'], AddressGuard::publicAddresses('8.8.8.8'));
     }
+
+    /**
+     * IPv4 addresses in the other spellings cURL and browsers accept: hex,
+     * octal, one integer, fewer than four parts, and mixes of those. They
+     * are not IP literals to filter_var, so before the fix they went to the
+     * resolver as names; a resolver that answered for them (a site's own,
+     * or a search-domain wildcard) let them through, and cURL then
+     * connected to the address the spelling stands for, not the answer.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function numericHostSpellings(): array
+    {
+        $hosts = [
+            '0x7f.0.0.1', '0x7f.0x0.0x0.0x1', '0x7f000001', '0x7f.1', '0x7f.0.1',
+            '2130706433', '0177.0.0.1', '017700000001', '0177.1', '127.1', '127.0.1',
+            '0xa9.0xfe.0xa9.0xfe', '0xa9fea9fe', '2852039166', '169.254.43518',
+            '0x0a.0.0.1', '012.0.0.1', '10.1', '0', '0x0', '0x', '010.0.0.1', '127.000.000.001',
+            // A public address in another spelling is refused too: real
+            // image hosts never use these forms.
+            '0x5d.0xb8.0xd8.0x22', '1572395042',
+            // Numbers out of range, and a fifth part.
+            '0x100.0.0.1', '4294967296', '1.2.3.4.5',
+        ];
+        $out = [];
+        foreach ($hosts as $host) {
+            $out[$host] = [$host];
+        }
+        return $out;
+    }
+
+    /**
+     * @dataProvider numericHostSpellings
+     */
+    public function testRefusesIpv4InOtherSpellingsWhateverTheResolverSays(string $host): void
+    {
+        AddressGuard::setResolver(static fn (string $name): array => ['93.184.216.34']);
+        self::assertNull(AddressGuard::publicAddresses($host));
+    }
+
+    public function testNamesThatOnlyContainDigitsStillResolve(): void
+    {
+        AddressGuard::setResolver(static fn (string $name): array => ['93.184.216.34']);
+        foreach (['img.example.com', '123.example.com', 'cdn1.example', 'x.0x1f.example', '1e100.net'] as $host) {
+            self::assertSame(['93.184.216.34'], AddressGuard::publicAddresses($host), $host);
+        }
+        self::assertSame(['8.8.8.8'], AddressGuard::publicAddresses('8.8.8.8'), 'dotted decimal is still checked as a literal');
+        self::assertNull(AddressGuard::publicAddresses('[::ffff:7f00:1]'), 'IPv4-mapped IPv6 is still refused');
+    }
 }
