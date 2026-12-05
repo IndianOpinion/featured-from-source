@@ -9,6 +9,12 @@ functions are the public interface.
 
 ### Fixed
 
+- README: the Composer install now works while the Packagist listing is
+  pending. It adds the GitHub repository as a `vcs` source with
+  `"no-api": true`, so no GitHub token is needed, and gives the steps that
+  put the plugin in the site's plugins folder rather than `vendor/`:
+  allowing and requiring `composer/installers`, and `installer-paths` when
+  `composer.json` is not in the WordPress root (#7).
 - On PHP 8.1, an AVIF candidate on a server whose Imagick has no AVIF coder
   is now skipped as `avif_unsupported`, as documented, instead of
   `unreadable` (#4).
