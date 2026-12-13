@@ -9,6 +9,10 @@ functions are the public interface.
 
 ### Fixed
 
+- `wp featured-from-source inspect` exits 2 with "Not a valid http or https
+  URL" when its argument is not an absolute http or https URL, as the README
+  promises for bad arguments. Before, `inspect not-a-url` printed a
+  `no_source_url` row and exited 0 (#14).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that

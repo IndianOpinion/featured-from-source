@@ -12,6 +12,7 @@ use IndianOpinion\FeaturedFromSource\Reason;
 use IndianOpinion\FeaturedFromSource\RunRecord;
 use IndianOpinion\FeaturedFromSource\Settings;
 use IndianOpinion\FeaturedFromSource\Status;
+use IndianOpinion\FeaturedFromSource\Url;
 
 use function IndianOpinion\FeaturedFromSource\inspect_url;
 use function IndianOpinion\FeaturedFromSource\run_post;
@@ -151,6 +152,9 @@ final class Command
         $url = $args[0] ?? '';
         if ($url === '') {
             $this->fail('Give a URL.');
+        }
+        if (Url::normaliseSource($url) === '') {
+            $this->fail(sprintf('Not a valid http or https URL: %s', $url));
         }
         $format = $this->format($assoc);
         $record = inspect_url($url);

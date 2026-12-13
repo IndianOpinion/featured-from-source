@@ -214,7 +214,7 @@ wp featured-from-source queue list|clear-locks
 wp featured-from-source hosts list|allow <host>|deny <host>|remove <host>
 ```
 
-Exit code 0 on success or dry run, 1 when any run ends `none` or with an error reason, 2 on bad arguments. `backfill` queues by default; `--now` runs in the foreground in batches. `--limit` is the number of posts examined.
+Exit code 0 on success or dry run, 1 when any run ends `none` or with an error reason, 2 on bad arguments. `inspect` is always a dry run, so it exits 0 whatever the outcome, and 2 when its argument is not an absolute http or https URL. `backfill` queues by default; `--now` runs in the foreground in batches. `--limit` is the number of posts examined.
 
 With `DISABLE_WP_CRON`, run cron from the system, for example `*/5 * * * * wp cron event run --due-now --path=/var/www/site`. The settings page warns when the queue event is overdue by more than three intervals.
 
