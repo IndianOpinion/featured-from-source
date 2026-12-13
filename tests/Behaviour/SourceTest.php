@@ -58,6 +58,43 @@ final class SourceTest extends TestCase
         self::assertSame('Example Daily', $source['credit']);
     }
 
+    /**
+     * Issue #16: the REST read of the four meta keys is gated on edit_post,
+     * like the write. Anonymous and other callers get null.
+     */
+    public function testMetaIsReadableInRestOnlyByEditors(): void
+    {
+        Meta::register();
+        $keys = ['_ffs_source_url', '_ffs_source_credit', Meta::LICENCE, Meta::OPT_OUT];
+        $request = new \WP_REST_Request();
+        $request->set_param('id', 8);
+        foreach ($keys as $key) {
+            $rest = WP::$registeredMeta['post:' . $key]['args']['show_in_rest'];
+            self::assertIsArray($rest, $key);
+            $prepare = $rest['prepare_callback'];
+
+            WP::$caps['edit_post'] = false;
+            self::assertNull($prepare('canary', $request, []), $key . ' for a reader');
+            WP::$caps['edit_post'] = true;
+            self::assertSame('canary', $prepare('canary', $request, []), $key . ' for an editor');
+        }
+
+        // A list request has no id: the post being prepared decides.
+        $prepare = WP::$registeredMeta['post:_ffs_source_credit']['args']['show_in_rest']['prepare_callback'];
+        $post = new \WP_Post();
+        $post->ID = 9;
+        $GLOBALS['post'] = $post;
+        try {
+            WP::$caps['edit_post'] = true;
+            self::assertSame('canary', $prepare('canary', new \WP_REST_Request(), []));
+            WP::$caps['edit_post'] = false;
+            self::assertNull($prepare('canary', new \WP_REST_Request(), []));
+        } finally {
+            unset($GLOBALS['post']);
+        }
+        self::assertNull($prepare('canary', new \WP_REST_Request(), []), 'no post at all');
+    }
+
     public function testCase13MetaRegistrationAuthAndSanitising(): void
     {
         Meta::register();

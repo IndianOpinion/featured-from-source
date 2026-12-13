@@ -290,6 +290,11 @@ function delete_post_meta_by_key(string $key): bool
     }
     return true;
 }
+function get_the_ID(): int|false
+{
+    $post = $GLOBALS['post'] ?? null;
+    return $post instanceof WP_Post ? $post->ID : false;
+}
 function register_post_meta(string $type, string $key, array $args): bool
 {
     WP::$registeredMeta[$type . ':' . $key] = ['key' => $key, 'args' => $args];
