@@ -9,6 +9,11 @@ functions are the public interface.
 
 ### Fixed
 
+- Settings screen: every field now has a label tied to it. Single fields get
+  an `id` and the row header becomes their `<label for>`, so a checkbox is
+  announced by its row label rather than only "On"; the post type and
+  accepted type checkbox groups sit in a fieldset with the row label as its
+  legend (#15).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
