@@ -104,6 +104,12 @@ final class BackfillTest extends TestCase
         self::assertSame(0, $this->cli('run', [(string) $this->post()], ['dry-run' => true]));
 
         self::assertSame(0, $this->cli('inspect', [self::PAGE]));
+        // Issue #14: an argument that is not an http(s) URL is a bad argument.
+        foreach (['not-a-url', 'ftp://example.com/x', 'www.example.com/page', 'https://'] as $bad) {
+            \WP_CLI::$out = [];
+            self::assertSame(2, $this->cli('inspect', [$bad]), $bad);
+            self::assertStringContainsString('Not a valid http or https URL', implode("\n", \WP_CLI::$out), $bad);
+        }
         self::assertSame(0, $this->cli('status', [(string) $id], ['format' => 'json']));
         self::assertSame('done', json_decode(end(\WP_CLI::$out), true)['outcome']);
 
