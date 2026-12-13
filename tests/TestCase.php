@@ -24,6 +24,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     {
         parent::setUp();
         WP::reset();
+        $GLOBALS['wpdb'] = new \wpdb();
         Clock::set(self::NOW);
         // Never touch real DNS: hosts resolve to one public test address.
         AddressGuard::setResolver(static fn (string $host): array => WP::$dns[$host] ?? ['93.184.216.34']);

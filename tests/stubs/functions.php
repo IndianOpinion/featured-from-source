@@ -73,6 +73,10 @@ function do_action(string $hook, mixed ...$args): void
 }
 
 // Options and transients.
+function wp_cache_delete(int|string $key, string $group = ''): bool
+{
+    return true;
+}
 function get_option(string $name, mixed $default = false): mixed
 {
     return array_key_exists($name, WP::$options) ? WP::$options[$name] : $default;
@@ -82,6 +86,7 @@ function add_option(string $name, mixed $value = '', string $deprecated = '', mi
     if (array_key_exists($name, WP::$options)) {
         return false;
     }
+    do_action('add_option', $name, $value);
     WP::$options[$name] = $value;
     return true;
 }

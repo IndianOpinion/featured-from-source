@@ -17,7 +17,7 @@ file `featured-from-source.php` registers a small autoloader, loads
 | `Meta` | Registers post meta (`show_in_rest`, auth, sanitising), refuses over-long credits, reads `{url, credit, licence}` through `ffs_source`. |
 | `Scheduler` | Eligibility, save and meta triggers, the queue event and its batches, the cron schedule, the overdue check. |
 | `Queue` | One option, one entry per post, retry delays, the 500 entry bound. |
-| `Lock` | Per-post lock by atomic `add_option`, 120 second expiry. |
+| `Lock` | Per-post lock: one `INSERT IGNORE` options row holding expiry and owner token, 120 second expiry. |
 | `Runner` | One run: the whole of PRD section 4 in order. Produces a `RunRecord`. |
 | `RunContext`, `Judgement` | Mutable state of a run; the result of downloading one candidate. |
 | `Http`, `HttpResult`, `AddressGuard` | Every request: safe variant plus our own address check with the connection pinned to the checked address, hand-followed redirects with a check per hop, ports 80 and 443, the `ffs_http_args` filter with the safety re-applied after it. |
@@ -43,7 +43,7 @@ file `featured-from-source.php` registers a small autoloader, loads
 run_post(id) / queue event / REST / WP-CLI
   -> Runner::run
      kill switch, post exists, rights acknowledged, opt-out, ffs_should_process
-     lock (atomic add_option)
+     lock (INSERT IGNORE)
      current featured image: editor's -> editor_image_kept; plugin's -> has_image unless force
      Meta::source -> normalise -> no_source_url / no_credit
      source host is ours -> source_is_self
@@ -215,9 +215,15 @@ implementation, `Import\CoreFeedAdapter` over `fetch_feed()`.
 `Import\Handover::createDrafts()` creates drafts only, skipping URLs already
 used as a source; an editor publishes.
 
-**D21. Lock take-over.** An expired lock is deleted and added again; only one
-of two racing processes wins the add, because the options table's unique key
-makes `add_option` atomic.
+**D21. Lock take and take-over.** The lock row holds `<expiry>:<token>`, the
+token random per take. A free lock is taken with one `INSERT IGNORE` on the
+options table's unique `option_name`, so exactly one racing process gets a row
+affected. `add_option()` is not used: it checks for the row and then upserts,
+so two racing callers could both be told they won. An expired lock is taken
+over with one `UPDATE ... WHERE option_value = <the expired value read>`, so
+only one taker matches. Release deletes the row only when it still holds this
+process's value, so a run that overran the expiry cannot remove its
+successor's lock. A bare expiry from 0.1.0 is still read.
 
 **D22. `clear-locks`.** Clears every `ffs_lock_` row, not only queued posts.
 

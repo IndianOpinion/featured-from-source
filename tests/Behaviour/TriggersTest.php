@@ -182,6 +182,67 @@ final class TriggersTest extends TestCase
         self::assertFalse(Lock::isHeld($id), 'released after the run');
     }
 
+    /**
+     * Issue #19: the lock is taken with one atomic statement, never with
+     * add_option() (check, then upsert).
+     */
+    public function testLockTakesAFreeLockAtomicallyWithoutAddOption(): void
+    {
+        $calls = 0;
+        add_action('add_option', static function () use (&$calls): void {
+            $calls++;
+        });
+        self::assertTrue(Lock::acquire(4242));
+        self::assertFalse(Lock::acquire(4242), 'a second taker is refused while it is held');
+        self::assertSame(0, $calls, 'add_option() is not used');
+        self::assertMatchesRegularExpression('/^\d+:[0-9a-f]{16}$/', (string) WP::$options['ffs_lock_4242']);
+        self::assertTrue(Lock::isHeld(4242));
+    }
+
+    /**
+     * Issue #19: two processes that both saw the same expired lock cannot
+     * both take it over, and a holder that overran the expiry cannot
+     * release the lock its successor holds.
+     */
+    public function testExpiredTakeoverIsCompareAndSwapAndReleaseIsOwnRowOnly(): void
+    {
+        $db = $GLOBALS['wpdb'];
+        \assert($db instanceof \wpdb);
+        $expired = (string) (self::NOW - 10) . ':aaaaaaaaaaaaaaaa';
+        WP::$options['ffs_lock_4242'] = $expired;
+
+        // Process B takes over between process A's read and A's update.
+        $other = (string) (self::NOW + 120) . ':bbbbbbbbbbbbbbbb';
+        $db->beforeQuery = static function (string $query) use (&$db, $other): void {
+            if (str_starts_with($query, 'UPDATE')) {
+                WP::$options['ffs_lock_4242'] = $other;
+                $db->beforeQuery = null;
+            }
+        };
+        self::assertFalse(Lock::acquire(4242), 'the stale compare loses');
+        self::assertSame($other, WP::$options['ffs_lock_4242']);
+
+        // A holder that overran: its lock expired and C took it over.
+        $db->beforeQuery = null;
+        WP::$options['ffs_lock_77'] = (string) (self::NOW - 1) . ':cccccccccccccccc';
+        self::assertTrue(Lock::acquire(77), 'expired lock taken over');
+        $mine = WP::$options['ffs_lock_77'];
+        $successor = (string) (self::NOW + 120) . ':dddddddddddddddd';
+        WP::$options['ffs_lock_77'] = $successor;
+        Lock::release(77);
+        self::assertSame($successor, WP::$options['ffs_lock_77'], 'release leaves another holder\'s row');
+        self::assertNotSame($mine, $successor);
+
+        // A 0.1.0 row (a bare expiry) is still understood.
+        WP::$options['ffs_lock_5'] = (string) (self::NOW + 60);
+        self::assertTrue(Lock::isHeld(5));
+        self::assertFalse(Lock::acquire(5));
+        WP::$options['ffs_lock_5'] = (string) (self::NOW - 60);
+        self::assertTrue(Lock::acquire(5));
+        Lock::release(5);
+        self::assertArrayNotHasKey('ffs_lock_5', WP::$options);
+    }
+
     public function testCase20RetryBackoffThenFinalWithPlaceholder(): void
     {
         $placeholder = $this->attachment();
