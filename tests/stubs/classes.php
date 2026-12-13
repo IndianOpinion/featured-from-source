@@ -138,6 +138,60 @@ if (!class_exists('wpdb')) {
     class wpdb
     {
         public string $options = 'wp_options';
+        /** @var (\Closure(string): void)|null runs before each query(), to simulate another process */
+        public ?\Closure $beforeQuery = null;
+
+        /**
+         * The statements Lock uses, run against the option stub: INSERT
+         * IGNORE, UPDATE and DELETE on one option row. Returns rows affected.
+         */
+        public function query(string $query): int|bool
+        {
+            if ($this->beforeQuery !== null) {
+                ($this->beforeQuery)($query);
+            }
+            $options = &\IndianOpinion\FeaturedFromSource\Tests\Stubs\WP::$options;
+            $v = self::literals($query);
+            if (str_starts_with($query, 'INSERT IGNORE INTO')) {
+                if (array_key_exists($v[0], $options)) {
+                    return 0;
+                }
+                $options[$v[0]] = $v[1];
+                return 1;
+            }
+            if (str_starts_with($query, 'UPDATE')) {
+                if (array_key_exists($v[1], $options) && (string) $options[$v[1]] === $v[2]) {
+                    $options[$v[1]] = $v[0];
+                    return 1;
+                }
+                return 0;
+            }
+            if (str_starts_with($query, 'DELETE FROM')) {
+                if (array_key_exists($v[0], $options) && (string) $options[$v[0]] === $v[1]) {
+                    unset($options[$v[0]]);
+                    return 1;
+                }
+                return 0;
+            }
+            return false;
+        }
+
+        public function get_var(string $query): ?string
+        {
+            $options = \IndianOpinion\FeaturedFromSource\Tests\Stubs\WP::$options;
+            $v = self::literals($query);
+            if (str_starts_with($query, 'SELECT option_value') && array_key_exists($v[0], $options)) {
+                return (string) $options[$v[0]];
+            }
+            return null;
+        }
+
+        /** @return list<string> */
+        private static function literals(string $query): array
+        {
+            preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $query, $m);
+            return array_map('stripslashes', $m[1]);
+        }
 
         public function esc_like(string $text): string
         {

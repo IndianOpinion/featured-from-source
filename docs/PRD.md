@@ -698,8 +698,8 @@ Invalid values are refused on save with a message, never silently clamped.
 
 - PHP 8.1, 8.2, 8.3. WordPress 6.4 or later. Single site and multisite
   (per-site settings and queues; network activation activates per site).
-- Works with persistent object caches (locks use atomic option adds, not
-  the object cache alone).
+- Works with persistent object caches (locks use one atomic SQL statement
+  on the options table, not the object cache alone).
 - Works with media offload plugins because it sideloads through the core
   media function.
 - Page caches are unaffected: nothing renders on the front end.

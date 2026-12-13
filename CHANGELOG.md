@@ -9,6 +9,12 @@ functions are the public interface.
 
 ### Fixed
 
+- Per-post lock: taking a free lock is now one `INSERT IGNORE`, taking over
+  an expired one is one `UPDATE` that matches the exact expired value, and
+  release deletes the row only if it still holds this run's value (expiry
+  plus a random token). Before, the lock used `add_option()`, which checks
+  and then upserts, so two racing processes could both hold it, and a run
+  that overran the expiry could delete the next holder's lock (#19).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that
