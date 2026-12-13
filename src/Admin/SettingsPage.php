@@ -116,6 +116,7 @@ final class SettingsPage
         if (!current_user_can('manage_options')) {
             return;
         }
+        self::$ids = [];
         $s = Settings::get();
         $name = static fn (string $key): string => esc_attr(Settings::OPTION . '[' . $key . ']');
         echo '<div class="wrap"><h1>' . esc_html('Featured from source') . '</h1>';
@@ -161,7 +162,7 @@ final class SettingsPage
                 esc_html((string) $type)
             );
         }
-        self::row('Post types', $types);
+        self::row('Post types', $types, true);
         self::row('Source URL meta key', self::input($name('source_meta_key'), $s['source_meta_key']));
         self::row('Credit meta key', self::input($name('credit_meta_key'), $s['credit_meta_key']));
         self::row('Minimum width', self::input($name('min_width'), (string) $s['min_width'], 'number'));
@@ -180,7 +181,7 @@ final class SettingsPage
                 esc_html(strtoupper($type))
             );
         }
-        self::row('Accepted types', $accepted . '<p class="description">' . esc_html('GIF and AVIF are used only when the server\'s image editor supports them.') . '</p>');
+        self::row('Accepted types', $accepted . '<p class="description">' . esc_html('GIF and AVIF are used only when the server\'s image editor supports them.') . '</p>', true);
         self::row('Page read limit (KiB)', self::input($name('page_read_kib'), (string) $s['page_read_kib'], 'number'));
         self::row('Body tags examined', self::input($name('body_tags'), (string) $s['body_tags'], 'number'));
         self::row('Downloads per run', self::input($name('downloads_per_run'), (string) $s['downloads_per_run'], 'number'));
@@ -253,9 +254,41 @@ final class SettingsPage
         echo '<p>' . esc_html(sprintf('Page generated %s UTC.', gmdate('Y-m-d H:i', Clock::now()))) . '</p>';
     }
 
-    private static function row(string $label, string $html): void
+    /**
+     * One form-table row. The first field in $html gets an id and the row
+     * header becomes its <label for>, so screen readers announce the field
+     * by the row's label. A group of checkboxes that each carry their own
+     * label goes in a fieldset whose legend is the row label instead.
+     */
+    private static function row(string $label, string $html, bool $group = false): void
     {
-        echo '<tr><th scope="row">' . esc_html($label) . '</th><td>' . $html . '</td></tr>'; // $html is built from escaped parts.
+        $th = esc_html($label);
+        if ($group) {
+            $html = '<fieldset><legend class="screen-reader-text">' . esc_html($label) . '</legend>' . $html . '</fieldset>';
+        } elseif (preg_match('/<(input|select|textarea)\b(?![^>]*\sid=)[^>]*\sname="([^"]+)"/', $html, $m, PREG_OFFSET_CAPTURE) === 1) {
+            $id = self::fieldId(html_entity_decode($m[2][0], ENT_QUOTES));
+            $tag = $m[1][0];
+            $html = substr_replace($html, '<' . $tag . ' id="' . esc_attr($id) . '"', $m[0][1], strlen($tag) + 1);
+            $th = '<label for="' . esc_attr($id) . '">' . $th . '</label>';
+        }
+        echo '<tr><th scope="row">' . $th . '</th><td>' . $html . '</td></tr>'; // $html is built from escaped parts.
+    }
+
+    /** @var array<string, true> ids already used on this screen */
+    private static array $ids = [];
+
+    /**
+     * A unique element id for a field name such as ffs_settings[min_width].
+     */
+    private static function fieldId(string $name): string
+    {
+        $base = 'ffs-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
+        $id = $base;
+        for ($i = 2; isset(self::$ids[$id]); $i++) {
+            $id = $base . '-' . $i;
+        }
+        self::$ids[$id] = true;
+        return $id;
     }
 
     private static function checkbox(string $name, bool $checked, string $label): void
