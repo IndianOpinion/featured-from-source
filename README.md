@@ -231,6 +231,8 @@ With `DISABLE_WP_CRON`, run cron from the system, for example `*/5 * * * * wp cr
 | Recent runs | option `ffs_recent_runs` (not autoloaded), last 200 |
 | Daily counters | option `ffs_counters`, 14 days |
 | Post meta | `_ffs_source_url`, `_ffs_source_credit`, `_ffs_source_licence`, `_ffs_opt_out`, `_ffs_status` |
+
+The source URL, credit, licence and opt-out meta are in the REST API for the block editor. Reading and writing them both need `edit_post` on the post; anyone else gets `null`. The published credit stays public in the image caption.
 | Attachment meta | `_ffs_image_url`, `_ffs_image_key`, `_ffs_page_url`, `_ffs_credit`, `_ffs_licence`, `_ffs_fetched_at`, `_ffs_sha256`, `_ffs_kind`, `_ffs_version` |
 
 Uninstalling deletes the settings, queue, locks, transients, default-art store, recent runs, counters, the cron event, and the `_ffs_status` and `_ffs_opt_out` post meta. It **keeps** the source URL, credit and licence post meta (editors typed them) and every attachment with its provenance meta (the credit must stay with the copied image).

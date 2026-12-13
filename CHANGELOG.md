@@ -9,6 +9,10 @@ functions are the public interface.
 
 ### Fixed
 
+- REST: the source URL, credit, licence and opt-out post meta now read as
+  `null` for callers who cannot edit the post. The auth callback only
+  guarded writes, so an anonymous GET of a published post returned the
+  values (#16).
 - README: the Composer install now works while the Packagist listing is
   pending. It adds the GitHub repository as a `vcs` source with
   `"no-api": true`, so no GitHub token is needed, and gives the steps that

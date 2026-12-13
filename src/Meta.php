@@ -26,36 +26,53 @@ final class Meta
         $auth = static function (bool $allowed, string $metaKey, int $postId): bool {
             return current_user_can('edit_post', $postId);
         };
+        $prepare = [self::class, 'prepareForRest'];
         foreach ($settings['post_types'] as $type) {
             register_post_meta($type, $settings['source_meta_key'], [
                 'type' => 'string',
                 'single' => true,
-                'show_in_rest' => ['schema' => ['type' => 'string', 'format' => 'uri', 'maxLength' => Url::MAX_LENGTH]],
+                'show_in_rest' => ['schema' => ['type' => 'string', 'format' => 'uri', 'maxLength' => Url::MAX_LENGTH], 'prepare_callback' => $prepare],
                 'auth_callback' => $auth,
                 'sanitize_callback' => [self::class, 'sanitizeUrl'],
             ]);
             register_post_meta($type, $settings['credit_meta_key'], [
                 'type' => 'string',
                 'single' => true,
-                'show_in_rest' => ['schema' => ['type' => 'string', 'maxLength' => self::CREDIT_MAX]],
+                'show_in_rest' => ['schema' => ['type' => 'string', 'maxLength' => self::CREDIT_MAX], 'prepare_callback' => $prepare],
                 'auth_callback' => $auth,
                 'sanitize_callback' => [self::class, 'sanitizeCredit'],
             ]);
             register_post_meta($type, self::LICENCE, [
                 'type' => 'string',
                 'single' => true,
-                'show_in_rest' => ['schema' => ['type' => 'string', 'maxLength' => self::LICENCE_MAX]],
+                'show_in_rest' => ['schema' => ['type' => 'string', 'maxLength' => self::LICENCE_MAX], 'prepare_callback' => $prepare],
                 'auth_callback' => $auth,
                 'sanitize_callback' => [self::class, 'sanitizeText'],
             ]);
             register_post_meta($type, self::OPT_OUT, [
                 'type' => 'boolean',
                 'single' => true,
-                'show_in_rest' => true,
+                'show_in_rest' => ['prepare_callback' => $prepare],
                 'auth_callback' => $auth,
                 'sanitize_callback' => static fn (mixed $v): bool => (bool) $v,
             ]);
         }
+    }
+
+    /**
+     * REST read of the meta: the value for someone who may edit the post,
+     * null for anyone else. The auth callback only guards writes, so
+     * without this an anonymous GET of a published post returned the
+     * values. The post is the request's id, or the post being prepared
+     * (the REST controller sets it up for each item of a list).
+     */
+    public static function prepareForRest(mixed $value, mixed $request = null): mixed
+    {
+        $postId = $request instanceof \WP_REST_Request ? (int) $request->get_param('id') : 0;
+        if ($postId < 1) {
+            $postId = (int) get_the_ID();
+        }
+        return $postId > 0 && current_user_can('edit_post', $postId) ? $value : null;
     }
 
     public static function sanitizeUrl(mixed $value): string
